@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Golden Monkey</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: linear-gradient(180deg, #0d2b14 0%, #1a4722 50%, #091d0e 100%);
+      color: #fff;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .header {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.5);
+      border: 2px solid #d4af37;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .stat-box { text-align: center; }
+    .stat-label { font-size: 11px; color: #a8d5b5; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 18px; font-weight: 800; color: #ffd700; }
+    .title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+    .slot-frame {
+      width: 100%;
+      max-width: 420px;
+      background: #2b180a;
+      border: 4px solid #d4af37;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+      position: relative;
+    }
+    .reels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #140b04;
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .reel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cell {
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(145deg, #fff9e6, #e6d5a7);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.2);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .cell.win {
+      background: linear-gradient(145deg, #ffe066, #ffaa00);
+      box-shadow: 0 0 14px #ffd700;
+      transform: scale(1.06);
+      z-index: 2;
+    }
+    .status-bar {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      background: rgba(0,0,0,0.6);
+      border-radius: 10px;
+      padding: 8px;
+      margin: 12px 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffeb99;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .controls {
+      width: 100%;
+      max-width: 420px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      text-transform: uppercase;
+    }
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-bet {
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 4px 0 #1e3a8a;
+    }
+    .btn-refill {
+      background: linear-gradient(180deg, #10b981, #047857);
+      color: #fff;
+      box-shadow: 0 4px 0 #064e3b;
+    }
+    .btn-spin {
+      grid-column: span 2;
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      color: #1a0f00;
+      font-size: 20px;
+      padding: 16px;
+      box-shadow: 0 5px 0 #92400e;
+    }
+    .bonus-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 20, 10, 0.95);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .bonus-modal.active { display: flex; }
+    .bonus-title { font-size: 24px; font-weight: 900; color: #ffd700; margin-bottom: 8px; text-align: center; }
+    .bonus-sub { font-size: 14px; color: #a8d5b5; margin-bottom: 24px; text-align: center; }
+    .ropes {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .rope-btn {
+      background: #3d2410;
+      border: 2px solid #d4af37;
+      border-radius: 14px;
+      height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 4px;
+      color: #ffd700;
+      font-size: 26px;
+    }
+    .rope-line {
+      width: 4px;
+      height: 70px;
+      background: repeating-linear-gradient(45deg, #c29b61, #c29b61 6px, #8c6239 6px, #8c6239 12px);
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="title">🌴 GOLDEN MONKEY 🐒</div>
+
+  <div class="header">
+    <div class="stat-box">
+      <div class="stat-label">Баланс</div>
+      <div class="stat-val" id="balance">1000</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Ставка</div>
+      <div class="stat-val" id="bet">10</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Выигрыш</div>
+      <div class="stat-val" id="win">0</div>
+    </div>
+  </div>
+
+  <div class="slot-frame">
+    <div class="reels" id="reels"></div>
+  </div>
+
+  <div class="status-bar" id="status">Жми КРУТИТЬ! 3+ 🐒 = Бонус канаты!</div>
+
+  <div class="controls">
+    <button class="btn-bet" id="btnBet">Ставка +</button>
+    <button class="btn-refill" id="btnRefill">+1000 Монет</button>
+    <button class="btn-spin" id="btnSpin">🎰 КРУТИТЬ</button>
+  </div>
+
+  <div class="bonus-modal" id="bonusModal">
+    <div class="bonus-title">🐒 БОНУС: ДЁРГАЙ КАНАТЫ!</div>
+    <div class="bonus-sub" id="bonusInfo">Выбирай канат — лови бананы и избегай наковальни!</div>
+    <div class="ropes" id="ropesContainer"></div>
+  </div>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const SYMBOLS = [
+      { icon: '🍌', mult: 2, weight: 30 },
+      { icon: '🍍', mult: 3, weight: 25 },
+      { icon: '🐍', mult: 5, weight: 20 },
+      { icon: '🦁', mult: 10, weight: 12 },
+      { icon: '🗿', mult: 20, weight: 8 },
+      { icon: '🐒', mult: 0, weight: 5 }
+    ];
+
+    const BETS =;
+    let betIdx = 0;
+    let balance = parseInt(localStorage.getItem('gm_balance')) || 1000;
+    let isSpinning = false;
+    let grid = [];
+
+    const elBalance = document.getElementById('balance');
+    const elBet = document.getElementById('bet');
+    const elWin = document.getElementById('win');
+    const elStatus = document.getElementById('status');
+    const elReels = document.getElementById('reels');
+    const btnSpin = document.getElementById('btnSpin');
+    const btnBet = document.getElementById('btnBet');
+    const btnRefill = document.getElementById('btnRefill');
+
+    function saveBalance() {
+      localStorage.setItem('gm_balance', balance);
+      elBalance.textContent = balance;
+    }
+
+    function getRandomSymbol() {
+      const total = SYMBOLS.reduce((s, item) => s + item.weight, 0);
+      let r = Math.random() * total;
+      for (const s of SYMBOLS) {
+        if (r < s.weight) return s;
+        r -= s.weight;
+      }
+      return SYMBOLS[0];
+    }
+
+    function renderGrid(winCoords = []) {
+      elReels.innerHTML = '';
+      for (let c = 0; c < 5; c++) {
+        const reelDiv = document.createElement('div');
+        reelDiv.className = 'reel';
+        for (let r = 0; r < 3; r++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (winCoords.some(([wc, wr]) => wc === c && wr === r)) {
+            cell.classList.add('win');
+          }
+          cell.textContent = grid[c][r].icon;
+          reelDiv.appendChild(cell);
+        }
+        elReels.appendChild(reelDiv);
+      }
+    }
+
+    function initGrid() {
+      grid = Array.from({ length: 5 }, () =>
+        Array.from({ length: 3 }, () => getRandomSymbol())
+      );
+      renderGrid();
+    }
+
+    function checkWin() {
+      const bet = BETS[betIdx];
+      let totalWin = 0;
+      let winCoords = [];
+      let monkeyCoords = [];
+
+      for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < 3; r++) {
+          if (grid[c][r].icon === '🐒') {
+            monkeyCoords.push([c, r]);
+          }
+        }
+      }
+
+      for (let r = 0; r < 3; r++) {
+        const first = grid[0][r];
+        if (first.icon === '🐒') continue;
+        let matchCount = 1;
+        for (let c = 1; c < 5; c++) {
+          if (grid[c][r].icon === first.icon || grid[c][r].icon === '🗿') {
+            matchCount++;
+          } else {
+            break;
+          }
+        }
+        if (matchCount >= 3) {
+          const lineMult = first.mult * (matchCount - 2);
+          totalWin += Math.round((bet / 5) * lineMult);
+          for (let c = 0; c < matchCount; c++) {
+            winCoords.push([c, r]);
+          }
+        }
+      }
+
+      if (monkeyCoords.length >= 3) {
+        winCoords.push(...monkeyCoords);
+      }
+
+      renderGrid(winCoords);
+
+      if (totalWin > 0) {
+        balance += totalWin;
+        saveBalance();
+        elWin.textContent = totalWin;
+        elStatus.textContent = `🎉 ВЫИГРЫШ: +${totalWin} монет!`;
+        tg?.HapticFeedback?.notificationOccurred('success');
+      } else {
+        elStatus.textContent = 'Не повезло, крути ещё!';
+      }
+
+      if (monkeyCoords.length >= 3) {
+        setTimeout(() => startBonus(bet), 700);
+      }
+    }
+
+    function spin() {
+      const bet = BETS[betIdx];
+      if (isSpinning) return;
+      if (balance < bet) {
+        elStatus.textContent = 'Не хватает монет! Нажми "+1000 Монет"';
+        return;
+      }
+
+      isSpinning = true;
+      btnSpin.disabled = true;
+      balance -= bet;
+      saveBalance();
+      elWin.textContent = '0';
+      elStatus.textContent = 'Барабаны крутятся...';
+      tg?.HapticFeedback?.impactOccurred('medium');
+
+      let ticks = 0;
+      const interval = setInterval(() => {
+        initGrid();
+        ticks++;
+        if (ticks >= 10) {
+          clearInterval(interval);
+          isSpinning = false;
+          btnSpin.disabled = false;
+          checkWin();
+        }
+      }, 70);
+    }
+
+    function startBonus(bet) {
+      const modal = document.getElementById('bonusModal');
+      const container = document.getElementById('ropesContainer');
+      const info = document.getElementById('bonusInfo');
+      modal.classList.add('active');
+      container.innerHTML = '';
+      let bonusTotal = 0;
+      let pulled = 0;
+      info.textContent = `Бонус накоплен: 0`;
+
+      for (let i = 0; i < 5; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'rope-btn';
+        btn.innerHTML = `<div class="rope-line"></div><span>❓</span>`;
+        btn.onclick = () => {
+          if (btn.disabled) return;
+          btn.disabled = true;
+          pulled++;
+          if (Math.random() < 0.7) {
+            const prize = bet * (Math.floor(Math.random() * 5) + 2);
+            bonusTotal += prize;
+            btn.innerHTML = `<span>🍌</span><span style="font-size:14px">+${prize}</span>`;
+            info.textContent = `Отлично! Накоплено: ${bonusTotal}`;
+            tg?.HapticFeedback?.impactOccurred('light');
+            if (pulled === 5) {
+              finishBonus(bonusTotal, '🏆 ВСЕ КАНАТЫ ПРОЙДЕНЫ!');
+            }
+          } else {
+            btn.innerHTML = `<span>🪨</span><span style="font-size:12px">БАМ!</span>`;
+            tg?.HapticFeedback?.notificationOccurred('error');
+            finishBonus(bonusTotal, '💥 Упала наковальня!');
+          }
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    function finishBonus(amount, msg) {
+      const info = document.getElementById('bonusInfo');
+      info.textContent = `${msg} Итоговый приз: +${amount}`;
+      document.querySelectorAll('.rope-btn').forEach(b => b.disabled = true);
+      setTimeout(() => {
+        document.getElementById('bonusModal').classList.remove('active');
+        if (amount > 0) {
+          balance += amount;
+          saveBalance();
+          elWin.textContent = amount;
+          elStatus.textContent = `🐒 БОНУС ВЫИГРЫШ: +${amount}!`;
+        }
+      }, 1600);
+    }
+
+    btnBet.onclick = () => {
+      if (isSpinning) return;
+      betIdx = (betIdx + 1) % BETS.length;
+      elBet.textContent = BETS[betIdx];
+      tg?.HapticFeedback?.selectionChanged();
+    };
+
+    btnRefill.onclick = () => {
+      balance += 1000;
+      saveBalance();
+      elStatus.textContent = '💰 Баланс пополнен на +1000!';
+    };
+
+    btnSpin.onclick = spin;
+
+    saveBalance();
+    initGrid();
+  </script>
+</body>
+</html>
